@@ -100,11 +100,3 @@ export function duplicateNotice(duplicateCount: number): string | null {
   if (duplicateCount <= 0) return null
   return `중복 후보 ${duplicateCount}개는 제외되었습니다.`
 }
-
-export const SAMPLE_LUNCH_CANDIDATES: readonly string[] = [
-  '김치찌개',
-  '마라탕',
-  '제육볶음',
-  '샐러드',
-  '쌀국수',
-]

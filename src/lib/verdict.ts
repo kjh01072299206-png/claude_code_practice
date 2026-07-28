@@ -10,6 +10,7 @@
 
 import { SPIN_DURATION_MS } from './roulette'
 import { displayWidth, spaced, wrapByWidth } from './text'
+import { COMMON_REASONS, reasonsFor, topicInfo, type TopicCategory } from './topics'
 
 export interface VerdictOptions {
   winner: string
@@ -17,6 +18,8 @@ export interface VerdictOptions {
   others: readonly string[]
   /** 결정문 회차 번호 */
   sessionNo: number
+  /** 안건 유형. 심의 근거와 안건명이 이에 따라 달라진다 */
+  category?: TopicCategory
   /** 동일 후보로 재심의를 요청한 횟수. 0이면 최초 심의 */
   retryCount?: number
   /** 문서 날짜. 테스트에서 고정할 수 있도록 주입받는다 */
@@ -37,6 +40,8 @@ export interface VerdictVote {
 export interface VerdictMeta {
   /** 일상심의-2026-0728-제27호 */
   docNo: string
+  /** 안건명 (예: 여가 활동 선정의 건) */
+  agenda: string
   /** 2026. 07. 28. */
   dateText: string
   retentionText: string
@@ -150,27 +155,11 @@ export const OPENING_TEMPLATES: readonly string[] = [
   '본 위원회는 신청인이 이미 마음속으로 {winner:을/를} 정해두었을 가능성을 배제하지 아니하나, 절차의 존엄을 위하여 이를 정식 안건으로 의결함.',
 ]
 
-/** 심의 근거 문구 18종 */
-export const REASON_PHRASES: readonly string[] = [
-  '후보별 실현 가능성에 관한 사항',
-  '신청인의 잔여 심리적 여력',
-  '미각적 정의(正義)의 실현 정도',
-  '금월 잔여 예산의 냉정한 현실',
-  '금일 기상 조건과의 정합성',
-  '도보 이동 소요 시간 대비 기대 만족도',
-  '직전 3회차 결정과의 형평성',
-  '결정 지연에 따른 사회적 비용의 누적분',
-  '식후 졸음 유발 지수',
-  '동석자 전원의 암묵적 기대치',
-  '해당 후보의 최근 섭취 이력 및 그에 따른 피로도',
-  '별지 제2호 서식상의 가중치 배점',
-  '위원 1인이 어제 같은 것을 먹었다는 사실',
-  '재난 수준의 우유부단함에 대한 긴급 대응 필요성',
-  '점심시간의 물리적 잔여량',
-  '해당 후보를 선택하지 아니하였을 경우 예상되는 후회의 총량',
-  '국물의 유무에 관한 위원 간 견해차',
-  '오늘따라 유난히 끌린다는 신청인 진술의 신빙성',
-]
+/**
+ * 어떤 안건에나 쓸 수 있는 범용 근거.
+ * 음식·여가·업무·구매별 근거는 topics.ts 의 reasonsFor 가 여기에 얹어 준다.
+ */
+export const REASON_PHRASES: readonly string[] = COMMON_REASONS
 
 /** 부록·소수의견 문구 13종 */
 export const APPENDIX_TEMPLATES: readonly string[] = [
@@ -186,7 +175,7 @@ export const APPENDIX_TEMPLATES: readonly string[] = [
   '소수의견: 위원 2인이 {other:을/를} 지지하며 퇴장하였으나, 정족수에 영향이 없어 회의는 정상 진행되었음.',
   '부록 제6항: {other:은/는} 오늘의 결정과 무관하게 여전히 훌륭한 후보였음을 위원 전원 명의로 부기함.',
   '별지: {other:에} 대하여는 심의 자체가 이루어지지 아니하였다는 지적이 있었으나, 위원회는 이를 심의하지 아니하기로 심의함.',
-  '소수의견: 한 위원이 {other:과/와} 본 건을 함께 선택할 것을 제안하였으나, 이는 예산 및 위장 용량의 제약으로 부결되었음.',
+  '소수의견: 한 위원이 {other:과/와} 본 건을 함께 선택할 것을 제안하였으나, 이는 예산 및 물리적 시간의 제약으로 부결되었음.',
 ]
 
 /** 후보와 무관하게 항상 붙는 고지 문구 */
@@ -235,8 +224,8 @@ function pick<T>(items: readonly T[], random: () => number): T {
 }
 
 /** 서로 다른 심의 근거 2~3개를 뽑아 문장으로 잇는다. */
-function pickReasons(random: () => number): string {
-  const pool = [...REASON_PHRASES]
+function pickReasons(random: () => number, source: readonly string[]): string {
+  const pool = [...source]
   const wanted = random() < 0.35 ? 3 : 2
   const chosen: string[] = []
   for (let i = 0; i < wanted; i += 1) {
@@ -254,6 +243,7 @@ function pickReasons(random: () => number): string {
 function buildMeta(
   sessionNo: number,
   candidateCount: number,
+  category: TopicCategory,
   now: Date,
   random: () => number,
 ): VerdictMeta {
@@ -296,6 +286,7 @@ function buildMeta(
 
   return {
     docNo: `일상심의-${yyyy}-${mm}${dd}-제${sessionNo}호`,
+    agenda: topicInfo(category).agenda,
     dateText: `${yyyy}. ${mm}. ${dd}.`,
     retentionText: '3년',
     elapsedText: `${(SPIN_DURATION_MS / 1000).toFixed(1)}초`,
@@ -334,6 +325,7 @@ function buildFullText(verdict: Omit<Verdict, 'fullText'>): string {
     boxLine('일 상 결 정 심 의 위 원 회'),
     `╚${'═'.repeat(RULE_WIDTH)}╝`,
     `  문서번호  ${meta.docNo}`,
+    `  안 건 명  ${meta.agenda}`,
     `  시행일자  ${meta.dateText}     보존기간  ${meta.retentionText}`,
     '─'.repeat(RULE_WIDTH + 2),
     '',
@@ -371,9 +363,10 @@ export function buildVerdict(options: VerdictOptions): Verdict {
   const random = options.random ?? Math.random
   const now = options.now ?? new Date()
   const retryCount = options.retryCount ?? 0
+  const category = options.category ?? 'general'
 
   const opening = pick(OPENING_TEMPLATES, random)
-  const reasons = pickReasons(random)
+  const reasons = pickReasons(random, reasonsFor(category))
   const body = fillSlots(opening, { reasons, winner })
 
   let appendix: string | null = null
@@ -386,7 +379,7 @@ export function buildVerdict(options: VerdictOptions): Verdict {
   const retryNotice =
     RETRY_NOTICES[Math.min(retryCount, RETRY_NOTICES.length - 1)] ?? null
 
-  const meta = buildMeta(sessionNo, others.length + 1, now, random)
+  const meta = buildMeta(sessionNo, others.length + 1, category, now, random)
   const title = `제${sessionNo}차 일상결정심의위원회 결정문`
 
   const partial: Omit<Verdict, 'fullText'> = {

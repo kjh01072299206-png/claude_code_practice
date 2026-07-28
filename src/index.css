@@ -317,6 +317,15 @@ body {
   background: var(--gold-400);
 }
 
+.btn-sm {
+  padding: 0.5rem 0.95rem;
+  font-size: var(--fs-meta);
+}
+
+.preset-row {
+  gap: var(--sp-2);
+}
+
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -335,6 +344,14 @@ body {
   font-size: var(--fs-body);
   letter-spacing: 0.06em;
   color: var(--gold-400);
+}
+
+.status-topic {
+  margin-left: var(--sp-3);
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--rule);
+  font-size: var(--fs-meta);
+  color: var(--ivory-dim);
 }
 
 /* 최대 3줄까지 들어온다. 높이를 미리 확보하지 않으면 회전 시작 시
@@ -518,11 +535,181 @@ body {
   cursor: not-allowed;
 }
 
+/* 조각 경계를 넘는 순간 포인터가 튄다.
+   React 가 key 를 바꿔 리마운트할 때마다 애니메이션이 다시 시작된다. */
+@keyframes pointer-tick {
+  0% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  35% {
+    transform: translateX(-50%) rotate(-10deg);
+  }
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+}
+
+.wheel-pointer.is-ticking {
+  transform-origin: 50% 4px;
+  animation: pointer-tick 150ms ease-out both;
+}
+
 .wheel-caption {
   margin: var(--sp-4) 0 0;
   text-align: center;
   font-size: var(--fs-meta);
   color: var(--ivory-dim);
+}
+
+/* ── 회전 중 티커 ────────────────────────────────
+   CSS transition 과 같은 베지어 곡선을 JS로 재현해 계산하므로
+   여기 표시되는 이름은 실제로 포인터 아래에 있는 후보다. */
+
+.ticker {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  min-height: 2.5rem;
+}
+
+.ticker-label {
+  font-size: var(--fs-meta);
+  letter-spacing: 0.22em;
+  color: var(--gold-400);
+}
+
+@keyframes ticker-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(-7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ticker-name {
+  font-size: clamp(1.25rem, 4.2vw, 1.6rem);
+  color: var(--ivory);
+  animation: ticker-in 170ms ease both;
+}
+
+@keyframes spin-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.spin-progress {
+  height: 3px;
+  margin-top: var(--sp-3);
+  background: rgba(216, 180, 90, 0.16);
+  overflow: hidden;
+}
+
+.spin-progress-bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--gold-700), var(--gold-400));
+  animation-name: spin-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+/* ── 의사봉 3타 ─────────────────────────────────── */
+
+.gavel {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@keyframes gavel-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.16;
+  }
+  20% {
+    opacity: 0;
+  }
+  36% {
+    opacity: 0.16;
+  }
+  48% {
+    opacity: 0;
+  }
+  64% {
+    opacity: 0.16;
+  }
+  76% {
+    opacity: 0;
+  }
+}
+
+.gavel-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(216, 180, 90, 0.9), transparent 62%);
+  animation: gavel-flash 780ms linear both;
+}
+
+@keyframes gavel-strike {
+  0% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(2) rotate(-7deg);
+  }
+  38% {
+    opacity: 0.95;
+    transform: translate(var(--dx), var(--dy)) scale(1) rotate(-7deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.06) rotate(-7deg);
+  }
+}
+
+.gavel-strike {
+  position: absolute;
+  --dx: 0px;
+  --dy: 0px;
+  font-family: var(--serif);
+  font-size: clamp(4rem, 16vw, 9rem);
+  line-height: 1;
+  color: var(--seal-red);
+  text-shadow: 0 0 34px rgba(0, 0, 0, 0.65);
+  animation: gavel-strike 340ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* 정확히 겹치면 재미가 없다. 조금씩 어긋나게 찍는다. */
+.gavel-strike:nth-child(2) {
+  --dx: -54px;
+  --dy: -28px;
+  animation-delay: 0ms;
+}
+
+.gavel-strike:nth-child(3) {
+  --dx: 20px;
+  --dy: 14px;
+  animation-delay: 140ms;
+}
+
+.gavel-strike:nth-child(4) {
+  --dx: -8px;
+  --dy: 48px;
+  animation-delay: 280ms;
 }
 
 /* ── 심의 진행 로그 ──────────────────────────────
@@ -730,10 +917,22 @@ body {
   margin: 0;
 }
 
+@keyframes vote-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .verdict-vote-grid > div {
   display: flex;
   align-items: baseline;
   gap: var(--sp-2);
+  animation: vote-in 320ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
 }
 
 .verdict-vote-grid dt {
@@ -891,8 +1090,13 @@ body {
   .colophon,
   .button-row,
   .copy-status,
-  .verdict-watermark {
+  .verdict-watermark,
+  .gavel {
     display: none !important;
+  }
+
+  .verdict-vote-grid > div {
+    animation: none;
   }
 
   .verdict-card {
@@ -957,13 +1161,22 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .wheel-rotor,
   .wheel-rotor.is-settling .wheel-svg,
+  .wheel-pointer.is-ticking,
   .verdict-card,
   .verdict-winner,
+  .verdict-vote-grid > div,
   .seal,
+  .ticker-name,
   .deliberation-log li {
     transition: none !important;
     animation: none !important;
     opacity: 1;
+  }
+
+  /* 진행 바는 남기되 즉시 100%로 채운다 */
+  .spin-progress-bar {
+    animation: none !important;
+    width: 100%;
   }
 
   * {

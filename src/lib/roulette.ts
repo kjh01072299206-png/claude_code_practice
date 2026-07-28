@@ -8,6 +8,7 @@
  * - 고정 포인터는 상단(-90도)에 있다.
  */
 
+import { cubicBezierEasing } from './easing'
 import { takeGraphemes, toGraphemes } from './text'
 
 /** 회전 시 추가로 도는 바퀴 수 */
@@ -17,14 +18,26 @@ export const EXTRA_TURNS = 5
 export const SPIN_DURATION_MS = 4800
 
 /**
- * 감속 커브.
+ * 감속 커브의 제어점.
  *
- * 이전 커브 cubic-bezier(.15,.85,.15,1) 은 2.8초 지점에서 이미 97.8% 를 소화해
- * 마지막 2초 동안 40도밖에 움직이지 않았다. 눈에는 정지로 보여 "고장 났나"
- * 싶은 침묵이 생긴다. 아래 커브는 97% 도달 지점을 t=0.82 로 밀어
- * 마지막 순간까지 감속이 눈에 보이게 한다.
+ * 이전 커브 cubic-bezier(.15,.85,.15,1) 은 2.6초 지점에서 이미 97% 를 소화해
+ * 마지막 1초 동안 전체의 0.4%(약 8도)밖에 움직이지 않았다. 눈에는 정지로
+ * 보여 "고장 났나" 싶은 침묵이 2초 넘게 이어졌다.
+ *
+ * 아래 커브는 같은 4.8초에서 97% 도달을 4.0초로 밀어, 마지막 1초에 4.9%
+ * (약 88도), 마지막 2초에 19.9%(약 한 바퀴)가 남는다. 끝까지 감속이 보인다.
+ * y1 < x1 이라 출발에 아주 짧은 힘주기가 생기는데, 원판을 손으로 밀어
+ * 돌리는 느낌에 가깝다.
+ *
+ * CSS 문자열과 자바스크립트 이징 함수가 이 배열 하나에서 파생되어야 한다.
+ * 둘이 어긋나면 회전 중 티커가 가리키는 후보와 실제 정지 위치가 달라진다.
  */
-export const SPIN_EASING = 'cubic-bezier(0.08, 0.42, 0.18, 1)'
+export const SPIN_EASING_POINTS = [0.2, 0.18, 0.5, 1] as const
+
+export const SPIN_EASING = `cubic-bezier(${SPIN_EASING_POINTS.join(', ')})`
+
+/** SPIN_EASING 과 같은 곡선을 그리는 진행률 함수 */
+export const spinEase = cubicBezierEasing(...SPIN_EASING_POINTS)
 
 /** 착지 후 반동 애니메이션 길이(ms) */
 export const SETTLE_DURATION_MS = 280
