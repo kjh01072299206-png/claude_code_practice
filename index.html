@@ -3,11 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0a1526" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e9e0cc" media="(prefers-color-scheme: light)" />
+    <!-- 번들이 로드되기 전 UA 기본 캔버스(회색)가 보이지 않게 한다 -->
+    <style>
+      html {
+        background: #0a1526;
+      }
+      @media (prefers-color-scheme: light) {
+        html {
+          background: #e9e0cc;
+        }
+      }
+    </style>
     <meta
       name="description"
-      content="일상결정심의위원회 — 후보를 넣고 룰렛을 돌리면 엄숙한 판결문으로 결정을 종결해 드립니다."
+      content="후보를 넣고 룰렛을 돌리면 일상결정심의위원회가 엄숙한 결정문으로 오늘의 선택을 종결해 드립니다."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="일상결정심의위원회" />
+    <meta property="og:description" content="망설임을 엄숙하게 종결합니다." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="일상결정심의위원회" />
+    <meta name="twitter:description" content="망설임을 엄숙하게 종결합니다." />
     <title>일상결정심의위원회</title>
   </head>
   <body>

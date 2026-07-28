@@ -8,6 +8,7 @@ import {
   parseCandidates,
   validateCandidates,
 } from './candidates'
+import { graphemeLength } from './text'
 
 describe('parseCandidates', () => {
   it('빈 줄과 앞뒤 공백을 후보 목록에서 제외한다', () => {
@@ -47,6 +48,34 @@ describe('parseCandidates', () => {
 
     expect(clamped.split('\n')[0]).toHaveLength(MAX_CANDIDATE_LENGTH)
     expect(clamped.split('\n')[1]).toBe('짧음')
+  })
+
+  it('30자 이내면 후행 공백과 줄 구조를 건드리지 않는다', () => {
+    // 타이핑 중 커서 위치와 조합 중인 글자를 흔들면 안 된다.
+    const typing = '김치찌개 \n마라'
+    expect(clampLineLengths(typing)).toBe(typing)
+  })
+
+  it('선행 공백이 길이 예산을 잡아먹지 않는다', () => {
+    const clamped = clampLineLengths(`${' '.repeat(30)}김치찌개`)
+    expect(parseCandidates(clamped).candidates).toEqual(['김치찌개'])
+  })
+
+  it('이모지를 반토막 내지 않는다', () => {
+    const { candidates } = parseCandidates(`a${'😀'.repeat(40)}`)
+    // 고아 서로게이트가 남으면 원판과 판결문에 깨진 글자가 그대로 나간다.
+    expect(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(
+        candidates[0],
+      ),
+    ).toBe(false)
+    expect(graphemeLength(candidates[0])).toBe(MAX_CANDIDATE_LENGTH)
+  })
+
+  it('제로폭 문자만 있는 줄은 후보로 세지 않는다', () => {
+    const zwsp = '​'
+    const result = parseCandidates(`${zwsp}\n마라탕\n${zwsp}${zwsp}\n김치찌개`)
+    expect(result.candidates).toEqual(['마라탕', '김치찌개'])
   })
 })
 
